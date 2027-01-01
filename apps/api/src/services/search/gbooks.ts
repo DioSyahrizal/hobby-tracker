@@ -1,8 +1,8 @@
-import type { SearchResponse, SearchResult } from '@hobby-track/shared';
+import { searchResponseSchema, type SearchResponse, type SearchResult } from '@hobby-track/shared';
 import { z } from 'zod';
 import { env } from '../../config/env.js';
 import { LruCache } from '../../lib/cache.js';
-import { fetchJson } from '../../lib/http.js';
+import { fetchJson, parseUpstream } from '../../lib/http.js';
 
 /**
  * Google Books (https://developers.google.com/books). No auth required for
@@ -51,8 +51,9 @@ export async function searchBooks(q: string, limit = 10): Promise<SearchResponse
     url.searchParams.set('key', env.GOOGLE_BOOKS_API_KEY);
   }
 
-  const raw = await fetchJson(url.toString(), { upstream: 'Google Books' });
-  const parsed = gbooksResponseSchema.parse(raw);
+  const upstream = 'Google Books';
+  const raw = await fetchJson(url.toString(), { upstream });
+  const parsed = parseUpstream(gbooksResponseSchema, raw, upstream);
 
   const results: SearchResult[] = (parsed.items ?? []).map((vol) => {
     const info = vol.volumeInfo;
@@ -82,6 +83,7 @@ export async function searchBooks(q: string, limit = 10): Promise<SearchResponse
     };
   });
 
-  cache.set(key, results);
-  return { results, cached: false };
+  const response = parseUpstream(searchResponseSchema, { results, cached: false }, upstream);
+  cache.set(key, response.results);
+  return response;
 }

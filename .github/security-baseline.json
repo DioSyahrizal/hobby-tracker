@@ -1,0 +1,37 @@
+[
+  {
+    "package": "glob@14.0.9",
+    "id": "GHSA-ph72-6qx5-m2gq",
+    "severity": "moderate",
+    "expires": "2027-01-14",
+    "reason": "Fastify Static uses wildcard routing, bypassing file enumeration. Recheck the parent upgrade and any change to wildcard mode."
+  },
+  {
+    "package": "glob@14.0.9",
+    "id": "GHSA-w4g8-mp59-hhc3",
+    "severity": "low",
+    "expires": "2027-01-30",
+    "reason": "The affected directory filtering is outside the configured static serving path."
+  },
+  {
+    "package": "glob@14.0.9",
+    "id": "GHSA-c239-qjhw-c3qg",
+    "severity": "low",
+    "expires": "2027-01-30",
+    "reason": "The static plugin does not enumerate files with Windows escape options in wildcard mode."
+  },
+  {
+    "package": "esbuild@0.18.20",
+    "id": "GHSA-67mh-4wv8-2f99",
+    "severity": "moderate",
+    "expires": "2027-01-14",
+    "reason": "Drizzle Kit uses this development dependency without starting its development server. Track the loader upgrade."
+  },
+  {
+    "package": "pnpm@10.34.11",
+    "id": "GHSA-8phr-vrxr-cgqc",
+    "severity": "moderate",
+    "expires": "2027-01-14",
+    "reason": "Install-time decompression risk. Use disposable CI runners and timeouts while evaluating the fixed major release."
+  }
+]

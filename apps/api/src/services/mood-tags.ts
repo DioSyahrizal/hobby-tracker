@@ -9,14 +9,16 @@ export async function listMoodTags(): Promise<MoodTagRow[]> {
 
 export async function createMoodTag(name: string): Promise<MoodTagRow> {
   const trimmed = name.trim();
+  if (!trimmed) throw new AppError('INVALID_MOOD_TAG', 'Tag name is required', 400);
 
-  const [existing] = await db
-    .select()
-    .from(moodTags)
-    .where(eq(moodTags.name, trimmed));
-  if (existing) return existing;
+  const [inserted] = await db
+    .insert(moodTags)
+    .values({ name: trimmed })
+    .onConflictDoNothing({ target: moodTags.name })
+    .returning();
+  if (inserted) return inserted;
 
-  const [row] = await db.insert(moodTags).values({ name: trimmed }).returning();
+  const [row] = await db.select().from(moodTags).where(eq(moodTags.name, trimmed));
   if (!row) throw new AppError('INTERNAL_ERROR', 'Failed to create mood tag');
   return row;
 }

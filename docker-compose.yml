@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hobby-track-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: dio
+      POSTGRES_PASSWORD: q1w2e3r4
+      POSTGRES_DB: hobby_track
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dio -d hobby_track"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

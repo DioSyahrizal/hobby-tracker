@@ -15,6 +15,20 @@
       "when": 1776771163055,
       "tag": "0001_brief_pyro",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798689383876,
+      "tag": "0002_retain_legacy_tags",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798724786146,
+      "tag": "0003_reject_blank_mood_tags",
+      "breakpoints": true
     }
   ]
 }

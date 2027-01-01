@@ -99,7 +99,7 @@ function SettingsPage() {
     handleSubmit,
     reset,
     formState: { errors, isDirty },
-  } = useForm<SettingsForm>({
+  } = useForm<z.input<typeof settingsFormSchema>, unknown, SettingsForm>({
     resolver: zodResolver(settingsFormSchema),
     defaultValues: {
       activeLimitGame: 3,

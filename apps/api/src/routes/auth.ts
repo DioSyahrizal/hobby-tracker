@@ -1,4 +1,5 @@
 import { loginSchema } from '@hobby-track/shared';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { env } from '../config/env.js';
@@ -12,9 +13,12 @@ const errorResponse = z.object({
 });
 
 export const authRoutes: FastifyPluginAsyncZod = async (app) => {
+  const passwordDigest = createHash('sha256').update(env.APP_PASSWORD).digest();
   app.post(
     '/login',
     {
+      bodyLimit: 8192,
+      config: { rateLimit: { max: 5, timeWindow: '1 minute' } },
       schema: {
         body: loginSchema,
         response: {
@@ -24,7 +28,8 @@ export const authRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (req, reply) => {
-      if (req.body.password !== env.APP_PASSWORD) {
+      const supplied = createHash('sha256').update(req.body.password).digest();
+      if (!timingSafeEqual(supplied, passwordDigest)) {
         return reply.code(401).send({
           error: { code: 'INVALID_PASSWORD', message: 'Incorrect password' },
         });

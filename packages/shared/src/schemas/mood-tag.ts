@@ -12,6 +12,11 @@ export const moodTagsResponseSchema = z.object({
 export type MoodTagsResponse = z.infer<typeof moodTagsResponseSchema>;
 
 export const createMoodTagSchema = z.object({
-  name: z.string().min(1).max(50).trim(),
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(50)
+    .refine((name) => !name.includes('\0'), 'Invalid tag name'),
 });
 export type CreateMoodTag = z.infer<typeof createMoodTagSchema>;

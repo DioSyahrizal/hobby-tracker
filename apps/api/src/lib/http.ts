@@ -1,3 +1,4 @@
+import type { ZodType } from 'zod';
 import { AppError } from './errors.js';
 
 /**
@@ -15,50 +16,42 @@ export interface FetchJsonOptions {
   headers?: Record<string, string>;
 }
 
-export async function fetchJson(
-  url: string,
-  opts: FetchJsonOptions,
-): Promise<unknown> {
+export async function fetchJson(url: string, opts: FetchJsonOptions): Promise<unknown> {
   const controller = new AbortController();
-  const timeout = setTimeout(
-    () => {
-      controller.abort();
-    },
-    opts.timeoutMs ?? 10_000,
-  );
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, opts.timeoutMs ?? 10_000);
 
-  let res: Response;
   try {
-    res = await fetch(url, {
+    const res = await fetch(url, {
       signal: controller.signal,
       headers: { accept: 'application/json', ...opts.headers },
     });
-  } catch (err) {
-    const reason = err instanceof Error ? err.message : 'unknown error';
-    throw new AppError(
-      'UPSTREAM_ERROR',
-      `${opts.upstream} request failed: ${reason}`,
-      502,
-    );
+    if (!res.ok) {
+      await res.body?.cancel();
+      throw new AppError('UPSTREAM_ERROR', `${opts.upstream} returned ${String(res.status)}`, 502);
+    }
+    // The deadline covers the response body as well as the initial headers.
+    return await res.json();
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    // Fetch errors can include upstream URLs with API keys.
+    const reason = controller.signal.aborted
+      ? 'timed out'
+      : error instanceof SyntaxError
+        ? 'returned non-JSON response'
+        : 'request failed';
+    throw new AppError('UPSTREAM_ERROR', `${opts.upstream} ${reason}`, 502);
   } finally {
     clearTimeout(timeout);
   }
+}
 
-  if (!res.ok) {
-    throw new AppError(
-      'UPSTREAM_ERROR',
-      `${opts.upstream} returned ${String(res.status)}`,
-      502,
-    );
+/** Keep malformed provider data out of the cache, client errors and logs. */
+export function parseUpstream<T>(schema: ZodType<T>, data: unknown, upstream: string): T {
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    throw new AppError('UPSTREAM_ERROR', `${upstream} returned an invalid response`, 502);
   }
-
-  try {
-    return await res.json();
-  } catch {
-    throw new AppError(
-      'UPSTREAM_ERROR',
-      `${opts.upstream} returned non-JSON response`,
-      502,
-    );
-  }
+  return result.data;
 }

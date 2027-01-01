@@ -20,7 +20,8 @@ export default defineConfig({
     port: 5173,
     proxy: {
       // Forward API calls and uploads to the Fastify backend during dev.
-      '/api': { target: 'http://localhost:3000', changeOrigin: true },
+      // Preserve the browser's Host for the API's same-origin check.
+      '/api': { target: 'http://localhost:3000', changeOrigin: false },
       '/uploads': { target: 'http://localhost:3000', changeOrigin: true },
     },
   },

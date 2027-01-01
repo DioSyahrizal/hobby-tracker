@@ -49,7 +49,9 @@ function LoginPage() {
       const message =
         err instanceof HttpError && err.status === 401
           ? 'Wrong password.'
-          : 'Something went wrong. Try again.';
+          : err instanceof HttpError && err.status === 429
+            ? 'Too many login attempts. Try again in a minute.'
+            : 'Something went wrong. Try again.';
       setError('password', { message });
     },
   });

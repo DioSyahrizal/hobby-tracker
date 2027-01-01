@@ -52,6 +52,12 @@ export type Item = z.infer<typeof itemSchema>;
 
 // ── Input: create ────────────────────────────────────────────────────────────
 
+export const localCoverUrlSchema = z.string().regex(
+  /^\/uploads\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/,
+);
+const externalCoverUrlSchema = z.string().max(2000).regex(/^https?:\/\//i)
+  .pipe(z.url({ protocol: /^https?$/ }));
+
 export const itemCreateSchema = z.object({
   type: itemTypeSchema,
   title: z.string().min(1).max(500),
@@ -60,8 +66,8 @@ export const itemCreateSchema = z.object({
   priority: z.number().int().min(1).max(5).optional(),
   timeCommitment: timeCommitmentSchema.nullish(),
   mentalLoad: mentalLoadSchema.nullish(),
-  moodTagIds: z.array(z.number().int()).max(20).nullish(),
-  coverUrl: z.string().max(2000).nullish(),
+  moodTagIds: z.array(z.int32().positive()).max(20).nullish(),
+  coverUrl: externalCoverUrlSchema.nullish(),
   externalId: z.string().max(100).nullish(),
   externalSource: externalSourceSchema.nullish(),
   metadata: z.record(z.string(), z.unknown()).nullish(),
@@ -72,7 +78,10 @@ export type ItemCreate = z.infer<typeof itemCreateSchema>;
 
 // ── Input: update (all optional) ─────────────────────────────────────────────
 
-export const itemUpdateSchema = itemCreateSchema.partial();
+// Older clients echo local covers. The service permits only an unchanged URL.
+export const itemUpdateSchema = itemCreateSchema.partial().extend({
+  coverUrl: z.union([externalCoverUrlSchema, localCoverUrlSchema]).nullish(),
+});
 export type ItemUpdate = z.infer<typeof itemUpdateSchema>;
 
 // ── List query ───────────────────────────────────────────────────────────────

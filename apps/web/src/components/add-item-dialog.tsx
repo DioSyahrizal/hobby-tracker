@@ -6,7 +6,13 @@
  * Step 3 — Details form (pre-filled from search result)
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { ItemCreate, ItemType, SearchResult } from '@hobby-track/shared';
+import {
+  mentalLoadSchema,
+  timeCommitmentSchema,
+  type ItemCreate,
+  type ItemType,
+  type SearchResult,
+} from '@hobby-track/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -107,8 +113,8 @@ const itemFormSchema = z.object({
   title: z.string().min(1, 'Title is required').max(500),
   status: z.enum(['wishlist', 'active', 'paused', 'completed', 'dropped']),
   priority: z.coerce.number().int().min(1).max(5),
-  timeCommitment: z.string().optional(),
-  mentalLoad: z.string().optional(),
+  timeCommitment: timeCommitmentSchema.or(z.literal('')).optional(),
+  mentalLoad: mentalLoadSchema.or(z.literal('')).optional(),
   coverUrl: z.string().max(2000).optional(),
   notes: z.string().max(10000).optional(),
   currentProgress: z.string().max(1000).optional(),
@@ -362,7 +368,7 @@ function ItemFormStep({
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<ItemFormData>({
+  } = useForm<z.input<typeof itemFormSchema>, unknown, ItemFormData>({
     resolver: zodResolver(itemFormSchema),
     defaultValues: {
       title: prefill?.title ?? '',
@@ -400,9 +406,8 @@ function ItemFormStep({
     title: formData.title,
     status: formData.status,
     priority: formData.priority,
-    timeCommitment:
-      (formData.timeCommitment as ItemCreate['timeCommitment']) ?? null,
-    mentalLoad: (formData.mentalLoad as ItemCreate['mentalLoad']) ?? null,
+    timeCommitment: formData.timeCommitment === '' ? null : formData.timeCommitment,
+    mentalLoad: formData.mentalLoad === '' ? null : formData.mentalLoad,
     moodTagIds: selectedMoodTags.map((t) => t.value),
     coverUrl: formData.coverUrl !== '' ? (formData.coverUrl ?? null) : null,
     notes: formData.notes !== '' ? (formData.notes ?? null) : null,
