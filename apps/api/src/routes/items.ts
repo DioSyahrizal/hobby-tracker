@@ -115,12 +115,12 @@ export const itemsRoutes: FastifyPluginAsyncZod = async (app) => {
           200: itemSchema,
           401: errorResponseSchema,
           404: errorResponseSchema,
-          409: activeLimitErrorSchema,
+          409: z.union([activeLimitErrorSchema, errorResponseSchema]),
         },
       },
     },
     async (req, reply) => {
-      const result = await updateItem(req.params.id, req.body, req.query.force);
+      const result = await updateItem(req.params.id, req.body, req.query.force, app.uploadsDir);
       if (result.kind === 'not_found') {
         return reply.code(404).send({
           error: { code: 'NOT_FOUND', message: 'Item not found' },
@@ -157,7 +157,7 @@ export const itemsRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (req, reply) => {
-      const result = await deleteItem(req.params.id);
+      const result = await deleteItem(req.params.id, app.uploadsDir);
       if (result.kind === 'not_found') {
         return reply.code(404).send({
           error: { code: 'NOT_FOUND', message: 'Item not found' },

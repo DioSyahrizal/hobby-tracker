@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  CLOUDFLARE_TUNNEL: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.url(),
   APP_PASSWORD: z.string().min(1, 'APP_PASSWORD must be set'),

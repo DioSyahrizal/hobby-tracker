@@ -6,7 +6,7 @@
  * First deploy:
  *   pm2 start ecosystem.config.cjs --env production
  *
- * Subsequent deploys (zero-downtime reload):
+ * Subsequent deploys (single fork, allow for restart downtime):
  *   pm2 reload ecosystem.config.cjs --env production --update-env
  *
  * Logs:
@@ -46,6 +46,8 @@ module.exports = {
       // Production environment overrides
       env_production: {
         NODE_ENV: 'production',
+        // Same-host cloudflared connects to http://127.0.0.1:3002.
+        CLOUDFLARE_TUNNEL: 'true',
         PORT: 3002,
       },
 
