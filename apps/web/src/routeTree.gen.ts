@@ -9,20 +9,20 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
-import { Route as AppTonightIndexRouteImport } from './routes/_app.tonight.index'
-import { Route as AppSettingsIndexRouteImport } from './routes/_app.settings.index'
 import { Route as AppItemsIndexRouteImport } from './routes/_app.items.index'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app.settings.index'
+import { Route as AppTonightIndexRouteImport } from './routes/_app.tonight.index'
 
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppRoute = AppRouteImport.update({
-  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -30,9 +30,9 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppTonightIndexRoute = AppTonightIndexRouteImport.update({
-  id: '/tonight/',
-  path: '/tonight/',
+const AppItemsIndexRoute = AppItemsIndexRouteImport.update({
+  id: '/items/',
+  path: '/items/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
@@ -40,9 +40,9 @@ const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   path: '/settings/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppItemsIndexRoute = AppItemsIndexRouteImport.update({
-  id: '/items/',
-  path: '/items/',
+const AppTonightIndexRoute = AppTonightIndexRouteImport.update({
+  id: '/tonight/',
+  path: '/tonight/',
   getParentRoute: () => AppRoute,
 } as any)
 
@@ -91,18 +91,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_app': {
       id: '/_app'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -112,11 +112,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/tonight/': {
-      id: '/_app/tonight/'
-      path: '/tonight'
-      fullPath: '/tonight/'
-      preLoaderRoute: typeof AppTonightIndexRouteImport
+    '/_app/items/': {
+      id: '/_app/items/'
+      path: '/items'
+      fullPath: '/items/'
+      preLoaderRoute: typeof AppItemsIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings/': {
@@ -126,11 +126,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/items/': {
-      id: '/_app/items/'
-      path: '/items'
-      fullPath: '/items/'
-      preLoaderRoute: typeof AppItemsIndexRouteImport
+    '/_app/tonight/': {
+      id: '/_app/tonight/'
+      path: '/tonight'
+      fullPath: '/tonight/'
+      preLoaderRoute: typeof AppTonightIndexRouteImport
       parentRoute: typeof AppRoute
     }
   }

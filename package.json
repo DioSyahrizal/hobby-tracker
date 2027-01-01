@@ -3,9 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.30.3",
+  "packageManager": "pnpm@10.34.11+sha512.bc4e8c2463d446173e639aec3a8182c91c420c54f168438c6b5f1547067a60a62ce7e120965f3c4d2c0d642864b6c883a73eb2cfb3bd6fe69abe2da83606866c",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.24.0"
   },
   "scripts": {
     "build": "turbo run build",
@@ -16,14 +16,16 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@eslint/js": "^9.17.0",
+    "@eslint/js": "^9.39.5",
     "@types/node": "^24.12.2",
-    "eslint": "^9.17.0",
+    "eslint": "^9.39.5",
     "eslint-config-prettier": "^9.1.0",
     "prettier": "^3.4.2",
-    "turbo": "^2.3.3",
+    "semver": "7.8.6",
+    "turbo": "^2.11.18",
     "typescript": "^5.7.2",
-    "typescript-eslint": "^8.18.2"
+    "typescript-eslint": "^8.79.0",
+    "yaml": "2.9.1"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

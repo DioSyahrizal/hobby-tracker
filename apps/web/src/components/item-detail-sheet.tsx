@@ -194,7 +194,7 @@ export function ItemDetailSheet({ item: initialItem, open, onClose }: ItemDetail
     handleSubmit,
     reset,
     formState: { errors, isDirty },
-  } = useForm<EditFormData>({
+  } = useForm<z.input<typeof editFormSchema>, unknown, EditFormData>({
     resolver: zodResolver(editFormSchema),
     defaultValues: itemToFormValues(item),
   });
@@ -283,7 +283,9 @@ export function ItemDetailSheet({ item: initialItem, open, onClose }: ItemDetail
       ? (formData.mentalLoad as ItemUpdate['mentalLoad'])
       : null,
     moodTagIds: selectedMoodTags.map((t) => t.value),
-    coverUrl: formData.coverUrl !== '' ? (formData.coverUrl ?? null) : null,
+    ...(item.type !== 'gunpla' && formData.coverUrl !== (item.coverUrl ?? '')
+      ? { coverUrl: formData.coverUrl === '' ? null : formData.coverUrl }
+      : {}),
     currentProgress: formData.currentProgress !== '' ? (formData.currentProgress ?? null) : null,
     notes: formData.notes !== '' ? (formData.notes ?? null) : null,
     rating: formData.rating !== '' && formData.rating != null ? formData.rating : null,

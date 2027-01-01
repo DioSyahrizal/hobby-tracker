@@ -237,16 +237,16 @@ export async function updateItem(
   if (patch.type !== undefined) updates.type = patch.type;
   if (patch.title !== undefined) updates.title = patch.title;
   if (patch.status !== undefined) updates.status = patch.status;
-  if (patch.currentProgress !== undefined) updates.currentProgress = patch.currentProgress ?? null;
+  if (patch.currentProgress !== undefined) updates.currentProgress = patch.currentProgress;
   if (patch.priority !== undefined) updates.priority = patch.priority;
-  if (patch.timeCommitment !== undefined) updates.timeCommitment = patch.timeCommitment ?? null;
-  if (patch.mentalLoad !== undefined) updates.mentalLoad = patch.mentalLoad ?? null;
-  if (patch.coverUrl !== undefined) updates.coverUrl = patch.coverUrl ?? null;
-  if (patch.externalId !== undefined) updates.externalId = patch.externalId ?? null;
-  if (patch.externalSource !== undefined) updates.externalSource = patch.externalSource ?? null;
-  if (patch.metadata !== undefined) updates.metadata = patch.metadata ?? null;
-  if (patch.notes !== undefined) updates.notes = patch.notes ?? null;
-  if (patch.rating !== undefined) updates.rating = patch.rating ?? null;
+  if (patch.timeCommitment !== undefined) updates.timeCommitment = patch.timeCommitment;
+  if (patch.mentalLoad !== undefined) updates.mentalLoad = patch.mentalLoad;
+  if (patch.coverUrl !== undefined) updates.coverUrl = patch.coverUrl;
+  if (patch.externalId !== undefined) updates.externalId = patch.externalId;
+  if (patch.externalSource !== undefined) updates.externalSource = patch.externalSource;
+  if (patch.metadata !== undefined) updates.metadata = patch.metadata;
+  if (patch.notes !== undefined) updates.notes = patch.notes;
+  if (patch.rating !== undefined) updates.rating = patch.rating;
 
   const progressChanged =
     patch.currentProgress !== undefined && patch.currentProgress !== current.currentProgress;
