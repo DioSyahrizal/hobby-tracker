@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  check,
   index,
   integer,
   jsonb,
@@ -39,6 +40,8 @@ export const items = pgTable(
     priority: integer('priority').notNull().default(3),
     timeCommitment: timeCommitmentEnum('time_commitment'),
     mentalLoad: mentalLoadEnum('mental_load'),
+    // Pre-cutover snapshot only. Live tags are read and written through itemMoodTags.
+    legacyMoodTags: text('mood_tags').array(),
     coverUrl: text('cover_url'),
     externalId: text('external_id'),
     externalSource: text('external_source'),
@@ -65,13 +68,20 @@ export const items = pgTable(
 
 // ── Mood tags ─────────────────────────────────────────────────────────────────
 
-export const moodTags = pgTable('mood_tags', {
-  id: serial('id').primaryKey(),
-  name: text('name').notNull().unique(),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .notNull()
-    .default(sql`now()`),
-});
+export const moodTags = pgTable(
+  'mood_tags',
+  {
+    id: serial('id').primaryKey(),
+    name: text('name').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    // Match the same whitespace set as JS trim() and the legacy backfill.
+    check('mood_tags_name_not_blank', sql`btrim(${t.name}, U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') <> ''`),
+  ],
+);
 
 export const itemMoodTags = pgTable(
   'item_mood_tags',
