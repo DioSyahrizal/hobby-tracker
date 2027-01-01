@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime, development, unknown
+          license-check: false
+          comment-summary-in-pr: never
+
+  verify:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install frozen workspace
+        run: |
+          corepack enable
+          pnpm --version
+          pnpm install --frozen-lockfile --strict-peer-dependencies
+      - name: Lint, typecheck and build
+        run: |
+          pnpm exec turbo run lint typecheck build
+          pnpm exec tsc -p apps/api/tests
+          git diff --exit-code -- apps/web/src/routeTree.gen.ts
+      - name: API tests and migration snapshots
+        run: |
+          pnpm --filter @hobby-track/api test
+          pnpm --filter @hobby-track/api exec drizzle-kit check
+      - name: PostgreSQL migration, API and cover integration tests
+        run: pnpm --filter @hobby-track/api test:integration
+
+  scan:
+    name: Dependency and runtime scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install scan dependencies without lifecycle scripts
+        run: |
+          corepack enable
+          pnpm --filter hobby-track install --frozen-lockfile --ignore-scripts
+          node --test scripts/security-policy.test.mjs
+      - name: Verify and install OSV Scanner
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' \
+            https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 \
+            -o osv-scanner
+          echo '57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  osv-scanner' | sha256sum --check
+          chmod +x osv-scanner
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Check exact lock, pnpm, publisher advisories and Node releases
+        run: node scripts/dependency-scan.mjs
