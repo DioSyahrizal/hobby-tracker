@@ -1,52 +1,74 @@
 name: Deploy
 
-# Triggers on every push to main.
-# On the VPS: git pull → install → build → migrate → pm2 reload.
+# Application only. See SECURITY.md for the separate database cutover.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Full main commit SHA approved for release
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy to VPS
-    runs-on: ubuntu-latest
-
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
     steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.2.0
+      - name: Require the reviewed main commit
+        env:
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          test "$REVIEWED_SHA" = "$GITHUB_SHA"
+
+  checks:
+    needs: candidate
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: Require release-specific approval after database verification
+        env:
+          APPROVED_SHA: ${{ vars.APPROVED_RELEASE_SHA }}
+        run: |
+          if [[ "$APPROVED_SHA" != "$GITHUB_SHA" ]]; then
+            echo 'Production approval is missing or belongs to another release.' >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          # All commands run on the VPS inside the repo directory.
-          # `set -e` aborts on the first failure so a bad build never
-          # replaces a working deployment.
-          script: |
-            set -e
-            cd ${{ secrets.DEPLOY_PATH }}
-
-            echo "==> Pulling latest code"
-            git pull origin main
-
-            echo "==> Installing dependencies"
-            corepack enable
-            pnpm install --frozen-lockfile
-
-            echo "==> Building packages"
-            # Turbo handles build order: shared → (api, web) in parallel
-            pnpm build
-
-            echo "==> Running database migrations"
-            # Source the .env so DATABASE_URL is available to drizzle-kit.
-            # set -a exports every variable defined after it; set +a stops that.
-            set -a && source apps/api/.env && set +a
-            pnpm --filter @hobby-track/api db:migrate
-            pnpm --filter @hobby-track/api db:seed
-
-            echo "==> Creating logs directory (idempotent)"
-            mkdir -p logs
-
-            echo "==> Reloading PM2 process"
-            pm2 reload ecosystem.config.cjs --env production --update-env
-
-            echo "==> Done"
+          persist-credentials: false
+      - name: Release the verified commit over host-pinned SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          set -euo pipefail
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]] || exit 1
+          [[ "$SSH_USER" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]] || exit 1
+          [[ "$DEPLOY_PATH" =~ ^/[a-zA-Z0-9_./-]+$ ]] || exit 1
+          [[ -n "$SSH_KEY" && -n "$SSH_KNOWN_HOSTS" ]] || exit 1
+          umask 077
+          keys=$(mktemp -d)
+          trap 'rm -rf -- "$keys"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$keys/id"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$keys/known_hosts"
+          unset SSH_KEY SSH_KNOWN_HOSTS
+          ssh -F /dev/null -i "$keys/id" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$keys/known_hosts" \
+            -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=15 \
+            "$SSH_USER@$SSH_HOST" "bash -se -- '$DEPLOY_PATH' '$GITHUB_SHA'" < scripts/release.sh
