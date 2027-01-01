@@ -1,9 +1,9 @@
-import type { SearchResponse, SearchResult } from '@hobby-track/shared';
+import { searchResponseSchema, type SearchResponse, type SearchResult } from '@hobby-track/shared';
 import { z } from 'zod';
 import { env } from '../../config/env.js';
 import { LruCache } from '../../lib/cache.js';
 import { AppError } from '../../lib/errors.js';
-import { fetchJson } from '../../lib/http.js';
+import { fetchJson, parseUpstream } from '../../lib/http.js';
 
 /**
  * RAWG (https://rawg.io) — free games database. Requires API key.
@@ -47,8 +47,9 @@ export async function searchGames(q: string, limit = 10): Promise<SearchResponse
   url.searchParams.set('search', q);
   url.searchParams.set('page_size', String(limit));
 
-  const raw = await fetchJson(url.toString(), { upstream: 'RAWG' });
-  const parsed = rawgResponseSchema.parse(raw);
+  const upstream = 'RAWG';
+  const raw = await fetchJson(url.toString(), { upstream });
+  const parsed = parseUpstream(rawgResponseSchema, raw, upstream);
 
   const results: SearchResult[] = parsed.results.map((g) => {
     const year = g.released ? Number(g.released.slice(0, 4)) : null;
@@ -73,6 +74,7 @@ export async function searchGames(q: string, limit = 10): Promise<SearchResponse
     };
   });
 
-  cache.set(key, results);
-  return { results, cached: false };
+  const response = parseUpstream(searchResponseSchema, { results, cached: false }, upstream);
+  cache.set(key, response.results);
+  return response;
 }

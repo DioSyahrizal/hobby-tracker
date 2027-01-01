@@ -1,7 +1,7 @@
-import type { SearchResponse, SearchResult } from '@hobby-track/shared';
+import { searchResponseSchema, type SearchResponse, type SearchResult } from '@hobby-track/shared';
 import { z } from 'zod';
 import { LruCache } from '../../lib/cache.js';
-import { fetchJson } from '../../lib/http.js';
+import { fetchJson, parseUpstream } from '../../lib/http.js';
 import { IntervalLimiter } from '../../lib/rate-limiter.js';
 
 /**
@@ -52,8 +52,9 @@ export async function searchAnime(q: string, limit = 10): Promise<SearchResponse
   url.searchParams.set('limit', String(limit));
 
   await limiter.acquire();
-  const raw = await fetchJson(url.toString(), { upstream: 'Jikan' });
-  const parsed = jikanResponseSchema.parse(raw);
+  const upstream = 'Jikan';
+  const raw = await fetchJson(url.toString(), { upstream });
+  const parsed = parseUpstream(jikanResponseSchema, raw, upstream);
 
   const results: SearchResult[] = parsed.data.map((a) => {
     const year = a.aired?.from ? Number(a.aired.from.slice(0, 4)) : null;
@@ -79,6 +80,7 @@ export async function searchAnime(q: string, limit = 10): Promise<SearchResponse
     };
   });
 
-  cache.set(key, results);
-  return { results, cached: false };
+  const response = parseUpstream(searchResponseSchema, { results, cached: false }, upstream);
+  cache.set(key, response.results);
+  return response;
 }
